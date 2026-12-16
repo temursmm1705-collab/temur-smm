@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temur SMM</title>
+<meta name="claude:search" content="A link-in-bio page in the style of Taplink for an SMM and video editing service. Visitors tap big buttons to reach Telegram, Instagram, YouTube and TikTok, see the list of services, and compose an order message to send on Telegram. Cobalt blue poster look with an illustrated phone playing a reel and a coral accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ======= Bu yerdagi ranglarni o'zgartirsangiz butun sahifa o'zgaradi ======= */
+:root{color-scheme:light dark;
+  --bg:light-dark(#1f3cff,#0c1a8f);--deep:light-dark(#1630d6,#08136b);
+  --card:light-dark(#ffffff,#101a5c);--ink:light-dark(#0d1240,#f2f4ff);
+  --on:#ffffff;--soft:light-dark(#dfe5ff,#a9b4ff);--acc:#ff6b4a;--line:light-dark(#e3e7ff,#22307f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--on);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(120% 60% at 50% 0%,#4b63ff55,transparent 70%)}
+main{max-width:520px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left,0px)) 40px}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,9vw,44px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:600;margin:36px 0 14px}
+p{margin:0}
+a{color:inherit}
+.top{display:grid;justify-items:center;text-align:center;gap:12px}
+.ava{width:92px;height:92px;border-radius:50%;background:var(--acc);display:grid;place-items:center;
+  font:800 40px Unbounded,sans-serif;color:#fff;box-shadow:0 0 0 5px var(--bg),0 0 0 8px #ffffff55}
+.bio{color:var(--soft);max-width:34ch}
+.tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.tags span{font-size:13px;padding:5px 11px;border-radius:99px;background:#ffffff1f;border:1px solid #ffffff33}
+svg.hero{width:100%;height:auto;display:block;margin:22px 0 6px}
+.links{display:grid;gap:12px}
+.btn{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 18px;border-radius:18px;
+  background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:17px;
+  box-shadow:0 6px 0 var(--deep);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--deep)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--deep)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.btn i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.btn i svg{width:22px;height:22px}
+.btn small{display:block;font-weight:400;font-size:13px;opacity:.65}
+.btn b{flex:1;font-weight:600}
+.btn.main{background:var(--acc);color:#fff;box-shadow:0 6px 0 #c2412a}
+.btn.main i{background:#ffffff33}
+.svc{display:grid;gap:10px}
+.svc div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 16px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff26}
+.svc strong{font-weight:600}
+.svc span{color:var(--soft);font-size:14px;text-align:end;flex:none}
+form{background:var(--card);color:var(--ink);border-radius:20px;padding:18px;display:grid;gap:12px}
+label{font-size:14px;font-weight:600;display:grid;gap:6px}
+input,select,textarea{font:16px Onest,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px;width:100%}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 16px Onest,sans-serif;min-height:48px;padding:0 18px;border-radius:14px;border:0;cursor:pointer;flex:1}
+.send{background:var(--acc);color:#fff}
+.copy{background:var(--line);color:var(--ink)}
+.note{font-size:13px;color:var(--soft);text-align:center;margin-top:28px}
+#ok{font-size:14px;min-height:1em;color:var(--acc);text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes bar{from{width:0}to{width:62%}}
+.prog{animation:bar 4s ease-in-out infinite alternate}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="ava" aria-hidden="true">T</div>
+    <h1>Temur SMM</h1>
+    <p class="bio">Instagram, TikTok va YouTube uchun reels, montaj va motion-dizayn. Brendingizni ko'rinadigan qilamiz.</p>
+    <div class="tags"><span>Reels montaj</span><span>Motion dizayn</span><span>SMM yuritish</span></div>
+  </header>
+
+  <!-- Rasm: telefon ekranida reels va montaj vaqt chizig'i -->
+  <svg class="hero" viewBox="0 0 480 300" role="img" aria-label="Telefon ekranida montaj qilinayotgan reels">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a6b"/><stop offset="1" stop-color="#ff4f7a"/></linearGradient>
+      <clipPath id="scr"><rect x="186" y="26" width="108" height="208" rx="14"/></clipPath>
+    </defs>
+    <!-- montaj vaqt chizig'i -->
+    <g opacity=".95">
+      <rect x="18" y="226" width="444" height="58" rx="14" fill="#0d1240" opacity=".55"/>
+      <rect x="32" y="238" width="120" height="14" rx="5" fill="#ff6b4a"/>
+      <rect x="158" y="238" width="80" height="14" rx="5" fill="#7d8cff"/>
+      <rect x="244" y="238" width="150" height="14" rx="5" fill="#ff6b4a" opacity=".75"/>
+      <rect x="400" y="238" width="48" height="14" rx="5" fill="#7d8cff"/>
+      <path d="M32 266 q10-10 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t16 0" fill="none" stroke="#a9b4ff" stroke-width="3"/>
+      <rect x="300" y="230" width="3" height="50" fill="#fff"/>
+      <circle cx="301.5" cy="230" r="6" fill="#fff"/>
+    </g>
+    <!-- orqa kartalar -->
+    <rect x="70" y="60" width="92" height="140" rx="16" fill="#ffffff" opacity=".14" transform="rotate(-10 116 130)"/>
+    <rect x="318" y="60" width="92" height="140" rx="16" fill="#ffffff" opacity=".14" transform="rotate(10 364 130)"/>
+    <g transform="rotate(-10 116 130)"><circle cx="116" cy="112" r="18" fill="#ffffff" opacity=".35"/><rect x="88" y="146" width="56" height="8" rx="4" fill="#fff" opacity=".35"/><rect x="88" y="162" width="38" height="8" rx="4" fill="#fff" opacity=".25"/></g>
+    <g transform="rotate(10 364 130)"><path d="M352 104 l26 16 -26 16z" fill="#fff" opacity=".4"/><rect x="336" y="150" width="56" height="8" rx="4" fill="#fff" opacity=".35"/></g>
+    <!-- telefon -->
+    <rect x="182" y="30" width="124" height="216" rx="22" fill="#0a0f33" transform="translate(6 6)" opacity=".35"/>
+    <rect x="178" y="18" width="124" height="224" rx="22" fill="#0d1240"/>
+    <rect x="180" y="20" width="120" height="220" rx="21" fill="none" stroke="#3a4799" stroke-width="2"/>
+    <g clip-path="url(#scr)">
+      <rect x="186" y="26" width="108" height="208" fill="url(#sky)"/>
+      <circle cx="262" cy="74" r="20" fill="#ffd2a1"/>
+      <path d="M186 170 q30-40 60-14 t60-6 v84 h-120z" fill="#c2335f"/>
+      <path d="M186 196 q36-26 70-6 t50 4 v40 h-120z" fill="#8a1f4a"/>
+      <circle cx="240" cy="118" r="17" fill="#ffffff" opacity=".92"/>
+      <path d="M235 110 l14 8 -14 8z" fill="#ff4f7a"/>
+      <rect x="196" y="214" width="88" height="4" rx="2" fill="#ffffff55"/>
+      <rect class="prog" x="196" y="214" width="55" height="4" rx="2" fill="#fff"/>
+    </g>
+    <rect x="222" y="30" width="36" height="8" rx="4" fill="#0d1240"/>
+    <!-- yurak va ko'rishlar -->
+    <g transform="translate(316 34)"><rect width="74" height="30" rx="15" fill="#fff"/><path d="M18 21 l-7-7 a4 4 0 0 1 7-5 a4 4 0 0 1 7 5z" fill="#ff4f7a"/><text x="32" y="20" font-family="Onest,sans-serif" font-size="12" font-weight="600" fill="#0d1240">Like</text></g>
+    <g transform="translate(94 196)"><rect width="78" height="30" rx="15" fill="#ff6b4a"/><path d="M12 15 q8-8 16 0 q-8 8 -16 0z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="15" r="2.5" fill="#fff"/><text x="34" y="20" font-family="Onest,sans-serif" font-size="12" font-weight="600" fill="#fff">Reach</text></g>
+  </svg>
+
+  <nav class="links" id="links" aria-label="Havolalar"></nav>
+
+  <h2>Xizmatlar</h2>
+  <div class="svc" id="svc"></div>
+
+  <h2>Buyurtma berish</h2>
+  <form id="f">
+    <label for="nm">Ismingiz<input id="nm" name="nm" autocomplete="name" placeholder="Masalan, Aziz"></label>
+    <label for="sv">Xizmat<select id="sv" name="sv"></select></label>
+    <label for="tx">Loyiha haqida qisqacha<textarea id="tx" name="tx" placeholder="Nima kerak, qachongacha, qaysi platforma uchun"></textarea></label>
+    <div class="row">
+      <button class="send" type="submit">Telegramda yuborish</button>
+      <button class="copy" type="button" id="cp">Matnni nusxalash</button>
+    </div>
+    <p id="ok" aria-live="polite"></p>
+  </form>
+
+  <p class="note">Havolalar namuna sifatida qo'yilgan — o'zingizning username'laringizga almashtiring.</p>
+</main>
+
+<script>
+{
+  // ======= SOZLAMALAR: faqat shu yerni tahrirlang =======
+  const TG = 'temur_smm'; // Telegram username (@ belgisiz)
+  const links = [
+    {t:'Telegramda yozish', s:'Tez javob beraman', u:'https://t.me/'+TG, c:'#29a9eb', ic:'tg', main:1},
+    {t:'Instagram', s:'@temur_smm', u:'https://instagram.com/temur_smm', c:'#e1306c', ic:'ig'},
+    {t:'Portfolio — ishlarim', s:'Reels va montaj namunalari', u:'https://t.me/temur_smm_portfolio', c:'#ff6b4a', ic:'pf'},
+    {t:'YouTube', s:'Montaj darslari', u:'https://youtube.com/@temur_smm', c:'#ff0033', ic:'yt'},
+    {t:'TikTok', s:'@temur_smm', u:'https://tiktok.com/@temur_smm', c:'#111111', ic:'tt'}
+  ];
+  const services = [
+    {t:'Reels / Shorts montaj', p:'narxi kelishiladi'},
+    {t:'Motion dizayn va titrlar', p:'narxi kelishiladi'},
+    {t:'Instagram sahifa yuritish', p:'oylik paket'},
+    {t:'Kontent-reja va ssenariy', p:'narxi kelishiladi'}
+  ];
+  // ======================================================
+
+  const icons = {
+    tg:'<path fill="currentColor" d="M21.5 4.3 2.9 11.5c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.4-1.4ZM9.6 14.2l8.3-5.2c.4-.2.7-.1.4.2l-6.9 6.2-.3 3.1Z"/>',
+    ig:'<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/>',
+    yt:'<rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="m10 9 5 3-5 3z" fill="#ff0033"/>',
+    tt:'<path fill="currentColor" d="M16.5 3c.3 2.2 1.6 3.6 3.8 3.8v3.1c-1.4.1-2.7-.3-3.8-1v6.3c0 3.6-3.3 6.1-6.8 5.1-4.2-1.2-4.6-7.4-.3-8.7.8-.2 1.6-.2 2.4-.1v3.2c-.4-.1-.8-.2-1.2-.1-1.5.2-2.2 1.9-1.3 3.1.9 1.2 3 .9 3.3-.7l.1-.8V3Z"/>',
+    pf:'<rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>'
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+  document.getElementById('links').innerHTML = links.map(l =>
+    `<a class="btn${l.main?' main':''}" href="${esc(l.u)}" target="_blank" rel="noopener">
+      <i style="background:${l.main?'':esc(l.c)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[l.ic]}</svg></i>
+      <b>${esc(l.t)}<small>${esc(l.s)}</small></b>${arrow}</a>`).join('');
+
+  document.getElementById('svc').innerHTML = services.map(s =>
+    `<div><strong>${esc(s.t)}</strong><span>${esc(s.p)}</span></div>`).join('');
+  document.getElementById('sv').innerHTML = services.map(s => `<option>${esc(s.t)}</option>`).join('');
+
+  const f = document.getElementById('f'), ok = document.getElementById('ok');
+  const msg = () => `Assalomu alaykum! Ismim: ${f.nm.value || '—'}\nXizmat: ${f.sv.value}\n${f.tx.value}`.trim();
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const a = document.createElement('a');
+    a.href = 'https://t.me/' + TG + '?text=' + encodeURIComponent(msg());
+    a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    ok.textContent = 'Telegram ochildi — xabarni yuboring.';
+  });
+  document.getElementById('cp').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(msg()); ok.textContent = 'Nusxalandi! Endi Telegramga joylang: @' + TG; }
+    catch { ok.textContent = 'Nusxalab bo\'lmadi — matnni qo\'lda belgilang.'; }
+  });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
