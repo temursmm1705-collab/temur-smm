@@ -27,7 +27,7 @@
 | Pay 7.01 | Reels | Bola tez-tez shamollaydi | "Bolangiz yana shamolladimi?" | 5.mp4 | Direct: BOLA |
 | Ju 8.01 | Ishonch | Shifokor bilan tanishuv | "Bemorlar mendan eng ko'p so'raydigan savol" | 3.mp4 | Izohda savol |
 | Du 11.01 | Reels | Qon bosimi | "Boshingiz og'rimasa ham bosimingiz yuqori bo'lishi mumkin" | 2.mp4 | Direct: BOSIM |
-| Se 12.01 | Karusel | 25, 35, 45 yoshda tekshiruvlar | "Yoshingizga qarab nimani tekshirish kerak?" | 6.mp4 | Yaqiningizga yuboring |
+| Se 12.01 | Karusel | Tahlilni o'qiymiz: ferritin | "Gemoglobin normada, lekin ferritin past. Bu nima degani?" | 6.mp4 | Izohda tahlil nomini yozing |
 | Cho 13.01 | Reels | Qon namunasining yo'li | "Qoningiz olingandan keyin nima bo'ladi?" | 4.mp4 | Direct: ANALIZ |
 | Pay 14.01 | Reels | Vatan himoyachilari kuni: erkaklar va shifokor | "Otangiz oxirgi marta qachon tekshiruvdan o'tgan?" | 1.mp4 | Otangizga yuboring |
 | Ju 15.01 | Ochiq joy | 1-hafta izohlaridagi savolga shifokor javobi | Savolning o'zi | 3.mp4 | Izohda savol |
@@ -69,13 +69,13 @@ Suratga olish shart emas: diktor ovozi + motion grafika, uslub: `1.mp4`, `7.mp4`
 | 0–3 | Analiz topshirish uchun uydan chiqish shart emas. | Eshik ochiladi, ortida probirka |
 | 3–7 | Tirbandlik yo'q. Navbat yo'q. Och qoringa yo'l yurish yo'q. | Uch belgi birma-bir chiqib, ustidan chiziladi |
 | 7–13 | Hamshiramiz uyingizga keladi va namunani o'sha yerda oladi. | Xaritada klinikadan uygacha chiziq |
-| 13–16 | 1000 dan ortiq tahlil turi. | **1000+** raqami sanalib chiqadi |
+| 13–16 | Natijani esa shifokorimiz tushuntirib beradi. | Tahlil varag'i, yonida shifokor. **"1000+ tahlil"** |
 | 16–20 | Direct'ga "UYGA" deb yozing. | Direct oynasi, logotip |
 
 **Caption**
 > Kichik bolangiz bor, ota-onangizga yurish qiyin yoki ishdan vaqt yo'q?
 >
-> Laboratoriyamiz uyingizga boradi.
+> Laboratoriyamiz uyingizga boradi, natijani esa shifokorimiz tushuntirib beradi.
 > 🕗 Vaqti: [soat]
 > 📍 Hududlar: [tumanlar]
 > 💳 Chiqish narxi: [narx]
