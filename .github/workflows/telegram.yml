@@ -37,8 +37,16 @@ jobs:
           sparse-checkout: scripts
       - name: Kerakli dasturlarni o'rnatish
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg python3-requests
+          # Paket serveri ba'zan qotib qoladi, shuning uchun vaqt cheklangan va qayta uriniladi.
+          for urinish in 1 2 3; do
+            if sudo timeout -k 10 60 apt-get update -qq &&
+               sudo timeout -k 10 150 apt-get install -y -qq --no-install-recommends ffmpeg python3-requests; then
+              exit 0
+            fi
+            sudo dpkg --configure -a || true
+          done
+          echo "::error::ffmpeg o'rnatilmadi. Birozdan keyin qayta ishga tushiring."
+          exit 1
       - name: Tekshirish yoki joylash
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

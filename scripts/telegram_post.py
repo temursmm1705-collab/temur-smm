@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from fractions import Fraction
 from pathlib import Path
 
 import requests
@@ -130,6 +131,7 @@ def probe(path):
         "codec": video["codec_name"],
         "pixels": video.get("pix_fmt"),
         "audio": audio["codec_name"] if audio else None,
+        "fps": float(Fraction(video.get("avg_frame_rate", "0/0").replace("/0", "/1"))),
         "rotated": any(s.get("rotation") for s in video.get("side_data_list", [])),
     }
 
@@ -161,8 +163,10 @@ def prepare_video(source, info, folder):
         raise PostError("Video juda uzun: 50 MB ga siqilsa, sifati buziladi.")
     bitrate = min(budget, 8_000_000)
     print("Video Telegram uchun moslanmoqda...")
+    # 60/120 kadrli video 30 ga tushiriladi: tezroq siqiladi, har kadr sifatliroq chiqadi.
+    frame_rate = "fps=30," if info["fps"] > 31 else ""
     ffmpeg("-i", str(source), "-map", "0:v:0", "-map", "0:a:0?",
-           "-vf", "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2,"
+           "-vf", frame_rate + "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2,"
                   "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
            "-maxrate", str(bitrate), "-bufsize", str(bitrate),
