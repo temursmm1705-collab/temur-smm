@@ -1,6 +1,10 @@
 name: Telegram'ga joylash
 
 on:
+  # Kod o'zgarganda faqat check rejimi ishlaydi, kanalga hech narsa chiqmaydi.
+  push:
+    branches: [claude/jolly-cerf-n2t7pc]
+    paths: [scripts/telegram_post.py, .github/workflows/telegram.yml]
   workflow_dispatch:
     inputs:
       mode:
@@ -39,7 +43,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: "@intermed_innovation_uz"
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'check' }}
           MEDIA_URL: ${{ inputs.media_url }}
           CAPTION: ${{ inputs.caption }}
         run: /usr/bin/python3 scripts/telegram_post.py
