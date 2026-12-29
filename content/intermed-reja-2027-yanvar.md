@@ -6,6 +6,13 @@
 
 `[ ]` ichidagi joylarni klinika to'ldiradi. Barcha tibbiy matnni chiqarishdan oldin shifokor tasdiqlashi shart.
 
+## Asosiy g'oya
+
+**"Tahlil topshirasiz, natijasini shifokor tushuntirib beradi."**
+Ruscha: «Сдаёте анализ, а врач объясняет результат».
+
+Shu gap har bir sotuv postining oxirida, profilda va Telegram'da bir xil takrorlanadi.
+
 ## Kontent ustunlari
 
 | Ustun | Nima uchun | Ulushi |
@@ -27,7 +34,7 @@
 | Pay 7.01 | Reels | Bola tez-tez shamollaydi | "Bolangiz yana shamolladimi?" | 5.mp4 | Direct: BOLA |
 | Ju 8.01 | Ishonch | Shifokor bilan tanishuv | "Bemorlar mendan eng ko'p so'raydigan savol" | 3.mp4 | Izohda savol |
 | Du 11.01 | Reels | Qon bosimi | "Boshingiz og'rimasa ham bosimingiz yuqori bo'lishi mumkin" | 2.mp4 | Direct: BOSIM |
-| Se 12.01 | Karusel | Tahlilni o'qiymiz: ferritin | "Gemoglobin normada, lekin ferritin past. Bu nima degani?" | 6.mp4 | Izohda tahlil nomini yozing |
+| Se 12.01 | Karusel | Tahlilni o'qiymiz: ferritin | "Gemoglobin normada, lekin ferritin past. Bu nima degani?" | 6.mp4 | Direct: FERRITIN |
 | Cho 13.01 | Reels | Qon namunasining yo'li | "Qoningiz olingandan keyin nima bo'ladi?" | 4.mp4 | Direct: ANALIZ |
 | Pay 14.01 | Reels | Vatan himoyachilari kuni: erkaklar va shifokor | "Otangiz oxirgi marta qachon tekshiruvdan o'tgan?" | 1.mp4 | Otangizga yuboring |
 | Ju 15.01 | Ochiq joy | 1-hafta izohlaridagi savolga shifokor javobi | Savolning o'zi | 3.mp4 | Izohda savol |
@@ -113,6 +120,37 @@ Kadrda pediatr yoki faqat ovoz + qog'oz-kollaj, uslub: `5.mp4`
 > Pediatr qabuli: Direct'ga BOLA deb yozing yoki [telefon]
 >
 > 🇷🇺 Ребёнок снова простыл? Сохраните 3 признака, при которых нельзя ждать.
+
+---
+
+## Karusel. "Tahlilni o'qiymiz: ferritin" (12 yanvar, 7 slayd)
+
+Uslub: `6.mp4`, har slaydda bitta fikr va bitta rasm
+
+| Slayd | Matn | Rasm |
+|---|---|---|
+| 1 | **Gemoglobin normada, lekin ferritin past.** Bu nima degani? | Tahlil varag'i, ferritin qatori aylanaga olingan |
+| 2 | **Gemoglobin** kislorod tashiydi. **Ferritin** tanadagi temir zaxirasini ko'rsatadi. | Hamyon va seyf |
+| 3 | Hamyonda pul bor, lekin seyf bo'shayapti. Zaxira gemoglobindan oldin kamayishi mumkin. | Bo'shayotgan seyf |
+| 4 | **Nimalar sezilishi mumkin?** Charchoq, soch to'kilishi, jismoniy ishda tez holdan toyish. Bu belgilarning boshqa sabablari ham bor. | 3 ta belgi |
+| 5 | **Ferritin normada bo'lsa ham xulosa shoshilinch bo'lmasin.** Yallig'lanish paytida u ko'tarilib, temir yetishmasligini yashirishi mumkin. | Niqob |
+| 6 | **Temir dorisini o'zingizcha boshlamang.** Avval sababini topish kerak, ortiqcha temir ham zararli. | Dori ustida to'xtash belgisi |
+| 7 | **Tahlil topshirasiz, natijasini shifokor tushuntirib beradi.** Direct'ga "FERRITIN" deb yozing. | Shifokor va bemor, logotip |
+
+**Caption**
+> Tahlil varag'ini olib, internetdan ma'nosini qidirganmisiz? 🙋‍♀️
+>
+> Bitta raqam hali tashxis emas. Shifokor uni boshqa ko'rsatkichlar, alomatlar va yoshingiz bilan birga ko'radi.
+>
+> Intermed'da tahlil topshirasiz, natijasini shifokor tushuntirib beradi.
+>
+> 💬 Qaysi tahlilni keyingi postda tushuntiraylik? Izohda **faqat nomini** yozing, natijangizni esa Direct'ga yuboring.
+>
+> 📞 [telefon] 📍 [manzil]
+>
+> 🇷🇺 Гемоглобин в норме, а ферритин низкий? Сдайте анализ, а врач объяснит результат. Напишите в Direct «ФЕРРИТИН».
+
+**Rukn davomi:** TTG, vitamin D, glikirlangan gemoglobin, xolesterin. Tartibini izohlar belgilaydi.
 
 ---
 

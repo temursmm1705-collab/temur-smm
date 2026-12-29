@@ -45,7 +45,7 @@ Swiss Lab, Hi-Tech va Yunusobod Medical Center'ning Instagram akkaunti aniqlanma
 | Aniqlik | 2GIS sharhlarida bemorlar aynan tahlil ishonchliligini maqtagan | Haqiqiy sharhlar asosida post |
 | Ota-onalar | Profillar orasida faqat Centromed pediatrni ajratib ko'rsatgan | Haftada 1 ta bolalar posti |
 
-**Asosiy g'oya:** "Tahlil topshirasiz va natijasini shifokor tushuntirib beradi." Klinika buni amalda ta'minlay olishini tasdiqlashi kerak.
+**Asosiy g'oya:** "Tahlil topshirasiz va natijasini shifokor tushuntirib beradi." Klinikada bu xizmat borligi tasdiqlangan (29.12.2026). Bepul yoki pullik ekani hali aniqlanmagan, shuning uchun postlarda "bepul" deb yozilmaydi.
 
 ## Intermed'ning zaif joylari
 
