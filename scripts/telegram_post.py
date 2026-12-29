@@ -13,7 +13,6 @@ import re
 import subprocess
 import sys
 import tempfile
-from fractions import Fraction
 from pathlib import Path
 
 import requests
@@ -109,6 +108,11 @@ def download(url, target):
     print(f"Fayl yuklandi: {size / MB:.1f} MB")
 
 
+def frame_rate(value):
+    top, _, bottom = (value or "0/1").partition("/")
+    return int(top) / int(bottom) if int(bottom or 1) else 0
+
+
 def probe(path):
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
@@ -131,7 +135,8 @@ def probe(path):
         "codec": video["codec_name"],
         "pixels": video.get("pix_fmt"),
         "audio": audio["codec_name"] if audio else None,
-        "fps": float(Fraction(video.get("avg_frame_rate", "0/0").replace("/0", "/1"))),
+        # Telefon videosi o'rtacha 30 kadrli bo'lsa ham, 120 deb belgilangan bo'lishi mumkin.
+        "fps": max(frame_rate(video.get(key)) for key in ("avg_frame_rate", "r_frame_rate")),
         "rotated": any(s.get("rotation") for s in video.get("side_data_list", [])),
     }
 
@@ -163,10 +168,10 @@ def prepare_video(source, info, folder):
         raise PostError("Video juda uzun: 50 MB ga siqilsa, sifati buziladi.")
     bitrate = min(budget, 8_000_000)
     print("Video Telegram uchun moslanmoqda...")
-    # 60/120 kadrli video 30 ga tushiriladi: tezroq siqiladi, har kadr sifatliroq chiqadi.
-    frame_rate = "fps=30," if info["fps"] > 31 else ""
+    # Ko'p kadrli video 30 ga tushiriladi: tezroq siqiladi, har kadr sifatliroq chiqadi.
+    limit_fps = "fps=30," if info["fps"] > 31 else ""
     ffmpeg("-i", str(source), "-map", "0:v:0", "-map", "0:a:0?",
-           "-vf", frame_rate + "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2,"
+           "-vf", limit_fps + "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2,"
                   "pad=ceil(iw/2)*2:ceil(ih/2)*2,format=yuv420p",
            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
            "-maxrate", str(bitrate), "-bufsize", str(bitrate),

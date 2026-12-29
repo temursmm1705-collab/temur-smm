@@ -86,6 +86,17 @@ class TelegramPostTest(unittest.TestCase):
         self.go(path="/v.mov")
         self.assertIn(b"avc1", SENT[0][1])
 
+    def test_variable_frame_rate_is_not_multiplied(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            # Birinchi kadrlar 120, qolganlari 25 kadr/soniya: iPhone videosidagi kabi.
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=108x192:r=120:d=3",
+                            "-vf", "select='lt(n,4)+not(mod(n,5))'", "-fps_mode", "vfr",
+                            "-c:v", "mpeg4", str(folder / "vfr.mov")], check=True)
+            info = tp.probe(folder / "vfr.mov")
+            self.assertGreater(info["fps"], 31)
+            self.assertLess(tp.probe(tp.prepare_video(folder / "vfr.mov", info, folder))["fps"], 31)
+
     def test_photos_and_text(self):
         for path in ("/p.jpg", "/p.png"):
             self.go(path=path)
