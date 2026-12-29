@@ -1,0 +1,45 @@
+name: Telegram'ga joylash
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check: faqat tekshirish, publish: kanalga joylash"
+        type: choice
+        options: [check, publish]
+        default: check
+      media_url:
+        description: "Video yoki rasm havolasi (Google Drive)"
+        type: string
+        required: false
+      caption:
+        description: "Post matni (yangi qator uchun \\n yozing)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-post
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Kerakli dasturlarni o'rnatish
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-requests
+      - name: Tekshirish yoki joylash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: "@intermed_innovation_uz"
+          MODE: ${{ inputs.mode }}
+          MEDIA_URL: ${{ inputs.media_url }}
+          CAPTION: ${{ inputs.caption }}
+        run: /usr/bin/python3 scripts/telegram_post.py
