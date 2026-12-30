@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check: faqat tekshirish, publish: darhol joylash"
+        description: "check: tekshirish, sinov: yuklab ko'rish (chiqmaydi), publish: darhol joylash"
         type: choice
-        options: [check, publish]
+        options: [check, sinov, publish]
         default: check
       platforms:
         description: "Qaysi tarmoqlarga"
@@ -18,7 +18,7 @@ on:
         options: ["telegram", "instagram", "facebook", "instagram,facebook", "telegram,instagram,facebook"]
         default: telegram
       media_url:
-        description: "Video yoki rasm havolasi (Google Drive)"
+        description: "Drive havolasi. Karusel uchun: papka yoki bir nechta fayl havolasi"
         type: string
         required: false
       caption:
@@ -45,7 +45,7 @@ jobs:
           # Paket serveri ba'zan qotib qoladi, shuning uchun vaqt cheklangan va qayta uriniladi.
           for urinish in 1 2 3; do
             if sudo timeout -k 10 60 apt-get update -qq &&
-               sudo timeout -k 10 150 apt-get install -y -qq --no-install-recommends ffmpeg python3-requests; then
+               sudo timeout -k 10 150 apt-get install -y -qq --no-install-recommends ffmpeg python3-requests python3-pil; then
               exit 0
             fi
             sudo dpkg --configure -a || true
@@ -62,9 +62,9 @@ jobs:
           MODE: ${{ inputs.mode || 'check' }}
           MEDIA_URL: ${{ inputs.media_url }}
           CAPTION: ${{ inputs.caption }}
-        # Rasm va matnli postlar faqat Telegram'da bor, shuning uchun u alohida ishlaydi.
+        # Faylsiz, faqat matnli post hozircha Telegram'da bor.
         run: |
-          if [ "$PLATFORMS" = telegram ]; then
+          if [ "$PLATFORMS" = telegram ] && [ -z "$MEDIA_URL" ]; then
             /usr/bin/python3 scripts/telegram_post.py
           else
             /usr/bin/python3 scripts/post_all.py

@@ -1,21 +1,26 @@
-"""Bitta videoni Telegram, Instagram va Facebook'ka joylaydi.
+"""Video, rasm yoki rasmli karuselni Telegram, Instagram va Facebook'ka joylaydi.
 
 Avval hamma tarmoqda tayyorgarlik ko'riladi, keyin hammasi ketma-ket chiqariladi.
 Tayyorgarlikda xato bo'lsa, hech qayerga hech narsa chiqmaydi.
 
 telegram_post.py o'zgaruvchilariga qo'shimcha:
+  MODE        yana bitta rejim: "sinov" — fayllar tarmoqlarga yuklanadi, lekin chiqarilmaydi
+  MEDIA_URL   karusel uchun bir nechta fayl havolasi yoki bitta Drive papka havolasi
   PLATFORMS   vergul bilan: telegram,instagram,facebook
   META_TOKEN  Meta tokeni (faqat GitHub Secrets'da saqlanadi)
   META_IG_ID  Instagram biznes akkaunt raqami
 """
+import html
 import json
 import os
+import re
 import sys
 import tempfile
 import time
 from pathlib import Path
 
 import requests
+from PIL import Image, ImageOps
 
 import telegram_post as tg
 from telegram_post import MB, PostError
@@ -24,6 +29,9 @@ GRAPH = os.environ.get("META_GRAPH_BASE", "https://graph.facebook.com/v26.0")
 POLL_SECONDS = 5
 POLL_LIMIT = 120  # 10 daqiqa
 IG_CAPTION_LIMIT = 2200
+MAX_PHOTOS = 10
+PHOTO_WIDTH = 1440
+DRIVE_FOLDER = os.environ.get("DRIVE_FOLDER_BASE", "https://drive.google.com/embeddedfolderview")
 
 
 def meta(verb, url, token, unclear=False, **kwargs):
@@ -55,7 +63,79 @@ def wait_until(check, name):
         if check():
             return
         time.sleep(POLL_SECONDS)
-    raise PostError(f"{name} videoni juda uzoq qayta ishladi. Keyinroq urinib ko'ring.")
+    raise PostError(f"{name} faylni juda uzoq qayta ishladi. Keyinroq urinib ko'ring.")
+
+
+def natural(name):
+    """2.jpg fayli 10.jpg dan oldin turishi uchun."""
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", name)]
+
+
+def folder_files(url):
+    """Ochiq Drive papkasidagi fayllar, nomi bo'yicha tartiblangan."""
+    folder = re.search(r"/folders/([\w-]+)", url).group(1)
+    try:
+        page = requests.get(DRIVE_FOLDER, params={"id": folder}, timeout=(30, 60))
+    except requests.RequestException:
+        raise PostError("Drive papkasini ochib bo'lmadi.") from None
+    found = re.findall(r'id="entry-([\w-]+)".*?flip-entry-title">([^<]*)<', page.text, re.S)
+    if page.status_code != 200 or not found:
+        raise PostError("Drive papkasi bo'sh yoki yopiq. Papkaga 'Havolasi bor har kim "
+                        "ko'ra oladi' ruxsatini bering.")
+    files = sorted(((html.unescape(name), key) for key, name in found), key=lambda f: natural(f[0]))
+    print("Papkadagi tartib: " + ", ".join(name for name, _ in files))
+    return [f"https://drive.google.com/file/d/{key}/view" for _, key in files]
+
+
+def media_links(text):
+    links = [link for link in re.split(r"[\s,]+", text) if link]
+    if len(links) == 1 and re.search(r"drive\.google\.com/.*/folders/", links[0]):
+        links = folder_files(links[0])
+    if len(links) > MAX_PHOTOS:
+        raise PostError(f"Karuselda ko'pi bilan {MAX_PHOTOS} ta rasm bo'ladi, sizda {len(links)} ta.")
+    return links
+
+
+def prepare_photo(source, target):
+    """Hamma tarmoqqa mos JPEG: to'g'ri burilgan, shaffof joyi oq, eni 1440 gacha."""
+    try:
+        with Image.open(source) as opened:
+            image = ImageOps.exif_transpose(opened).convert("RGBA")
+    except (OSError, Image.DecompressionBombError):
+        raise PostError("Rasm ochilmadi. JPG yoki PNG formatida saqlang.") from None
+    canvas = Image.new("RGB", image.size, "white")
+    canvas.paste(image, mask=image.getchannel("A"))
+    if canvas.width > PHOTO_WIDTH:
+        height = round(canvas.height * PHOTO_WIDTH / canvas.width)
+        canvas = canvas.resize((PHOTO_WIDTH, height), Image.LANCZOS)
+    canvas.save(target, "JPEG", quality=95, subsampling=0)
+    return canvas.size
+
+
+def load_media(text, folder):
+    """{"photos": [...]} yoki {"video": yo'l, "info": {...}} qaytaradi."""
+    links = media_links(text)
+    photos, sizes = [], []
+    for number, link in enumerate(links, 1):
+        source = folder / f"source{number}"
+        tg.download(link, source)
+        info = tg.probe(source)
+        if not info["photo"]:
+            if len(links) > 1:
+                raise PostError(f"{number}-fayl rasm emas. Karuselda hozircha faqat rasm bo'ladi.")
+            video = tg.prepare_video(source, info, folder)
+            info = tg.probe(video)
+            print(f"Video tayyor: {info['width']}x{info['height']}, {info['duration']:.0f} soniya, "
+                  f"{video.stat().st_size / MB:.1f} MB")
+            return {"video": video, "info": info}
+        photo = folder / f"photo{number}.jpg"
+        sizes.append(prepare_photo(source, photo))
+        photos.append(photo)
+        print(f"{number}-rasm tayyor: {sizes[-1][0]}x{sizes[-1][1]}")
+    ratios = [width / height for width, height in sizes]
+    if max(ratios) - min(ratios) > 0.01:
+        print("::warning::Rasmlar o'lchami har xil. Instagram hammasini birinchi rasmga qarab qirqadi.")
+    return {"photos": photos, "ratios": ratios}
 
 
 class Telegram:
@@ -73,17 +153,31 @@ class Telegram:
     def check(self):
         tg.check_access(self.token, self.chat)
 
-    def prepare(self, video, info):
-        self.video, self.info = video, info
+    def prepare(self, media):
+        self.media = media
 
     def publish(self):
-        data = {"chat_id": self.chat, "caption": self.caption, "supports_streaming": "true",
-                "width": self.info["width"], "height": self.info["height"],
-                "duration": round(self.info["duration"])}
-        with open(self.video, "rb") as handle:
-            message = tg.call(self.token, "sendVideo", data, {"video": ("video.mp4", handle)})
+        if "photos" in self.media:
+            message = self.send_photos(self.media["photos"])
+        else:
+            info = self.media["info"]
+            data = {"chat_id": self.chat, "caption": self.caption, "supports_streaming": "true",
+                    "width": info["width"], "height": info["height"],
+                    "duration": round(info["duration"])}
+            with open(self.media["video"], "rb") as handle:
+                message = tg.call(self.token, "sendVideo", data, {"video": ("video.mp4", handle)})
         username = message["chat"].get("username")
         return f"https://t.me/{username}/{message['message_id']}" if username else "kanalda"
+
+    def send_photos(self, photos):
+        files = {f"photo{n}": (photo.name, photo.read_bytes()) for n, photo in enumerate(photos)}
+        if len(photos) == 1:
+            return tg.call(self.token, "sendPhoto", {"chat_id": self.chat, "caption": self.caption},
+                           {"photo": files["photo0"]})
+        album = [{"type": "photo", "media": f"attach://{name}"} for name in files]
+        album[0]["caption"] = self.caption
+        return tg.call(self.token, "sendMediaGroup",
+                       {"chat_id": self.chat, "media": json.dumps(album)}, files)[0]
 
 
 class MetaPlatform:
@@ -105,6 +199,12 @@ class MetaPlatform:
                 return page["name"]
         raise PostError("Token Intermed Instagram'i ulangan Facebook sahifani ko'rmayapti.")
 
+    def upload_photo(self, photo):
+        """Rasmni sahifaga chiqarmasdan yuklaydi va raqamini qaytaradi."""
+        with open(photo, "rb") as handle:
+            return meta("POST", f"{self.page}/photos", self.token, data={"published": "false"},
+                        files={"source": (photo.name, handle, "image/jpeg")})["id"]
+
     def require(self, *needed):
         rows = meta("GET", "me/permissions", self.user_token)["data"]
         granted = {row["permission"] for row in rows if row["status"] == "granted"}
@@ -124,16 +224,40 @@ class Instagram(MetaPlatform):
         account = meta("GET", self.ig, self.token, params={"fields": "username"})
         print(f"Instagram: @{account['username']}, ruxsatlar joyida")
 
-    def prepare(self, video, info):
+    def prepare(self, media):
+        if "photos" in media:
+            return self.prepare_photos(media)
         container = meta("POST", f"{self.ig}/media", self.token, data={
             "media_type": "REELS", "upload_type": "resumable", "caption": self.caption})
         self.container = container["id"]
-        upload(container["uri"], self.token, video)
+        upload(container["uri"], self.token, media["video"])
+        self.wait_container(self.container)
 
+    def prepare_photos(self, media):
+        if not all(0.74 <= ratio <= 1.92 for ratio in media["ratios"]):
+            raise PostError("Instagram uchun rasm juda uzun yoki juda keng. 1080x1350 o'lchamni ishlating.")
+        # Instagram rasmni faqat ochiq havoladan oladi, shuning uchun u avval
+        # sahifaga yashirin yuklanadi va Meta bergan havola ishlatiladi.
+        urls = []
+        for photo in media["photos"]:
+            images = meta("GET", self.upload_photo(photo), self.token, params={"fields": "images"})["images"]
+            urls.append(max(images, key=lambda image: image["width"])["source"])
+        if len(urls) == 1:
+            data = {"image_url": urls[0], "caption": self.caption}
+        else:
+            children = [meta("POST", f"{self.ig}/media", self.token,
+                             data={"image_url": url, "is_carousel_item": "true"})["id"] for url in urls]
+            for child in children:
+                self.wait_container(child)
+            data = {"media_type": "CAROUSEL", "children": ",".join(children), "caption": self.caption}
+        self.container = meta("POST", f"{self.ig}/media", self.token, data=data)["id"]
+        self.wait_container(self.container)
+
+    def wait_container(self, container):
         def ready():
-            state = meta("GET", self.container, self.token, params={"fields": "status_code,status"})
+            state = meta("GET", container, self.token, params={"fields": "status_code,status"})
             if state["status_code"] in ("ERROR", "EXPIRED"):
-                raise PostError(f"Instagram videoni qabul qilmadi: {state.get('status')}")
+                raise PostError(f"Instagram faylni qabul qilmadi: {state.get('status')}")
             return state["status_code"] == "FINISHED"
         wait_until(ready, self.name)
 
@@ -154,14 +278,22 @@ class Facebook(MetaPlatform):
         self.require("pages_show_list", "pages_read_engagement", "pages_manage_posts")
         print(f"Facebook: {page}, ruxsatlar joyida")
 
-    def prepare(self, video, info):
-        if not 3 <= info["duration"] <= 90:
+    def prepare(self, media):
+        self.photos = [self.upload_photo(photo) for photo in media.get("photos", [])]
+        if self.photos:
+            return
+        if not 3 <= media["info"]["duration"] <= 90:
             raise PostError("Facebook Reels 3-90 soniya bo'lishi kerak.")
         start = meta("POST", f"{self.page}/video_reels", self.token, data={"upload_phase": "start"})
         self.video_id = start["video_id"]
-        upload(start["upload_url"], self.token, video)
+        upload(start["upload_url"], self.token, media["video"])
 
     def publish(self):
+        if self.photos:
+            attached = json.dumps([{"media_fbid": photo} for photo in self.photos])
+            post = meta("POST", f"{self.page}/feed", self.token, unclear=True,
+                        data={"message": self.caption, "attached_media": attached})
+            return f"https://www.facebook.com/{post['id']}"
         meta("POST", f"{self.page}/video_reels", self.token, unclear=True, data={
             "upload_phase": "finish", "video_id": self.video_id,
             "video_state": "PUBLISHED", "description": self.caption})
@@ -182,7 +314,7 @@ PLATFORMS = {"telegram": Telegram, "instagram": Instagram, "facebook": Facebook}
 
 def run(env):
     mode = env.get("MODE", "check").strip()
-    if mode not in ("check", "publish"):
+    if mode not in ("check", "sinov", "publish"):
         raise PostError(f"Noma'lum rejim: {mode}")
     names = [name.strip() for name in env.get("PLATFORMS", "").split(",") if name.strip()]
     if not names or any(name not in PLATFORMS for name in names):
@@ -194,29 +326,25 @@ def run(env):
     for target in targets:
         target.check()
     if not url:
-        if mode == "publish":
-            raise PostError("Joylash uchun video havolasi kerak.")
+        if mode != "check":
+            raise PostError("Video yoki rasm havolasi kerak.")
         return
 
     with tempfile.TemporaryDirectory() as temp:
-        folder = Path(temp)
-        tg.download(url, folder / "source")
-        info = tg.probe(folder / "source")
-        if info["photo"]:
-            raise PostError("Bu dastur hozircha faqat video joylaydi.")
-        if any(isinstance(target, Facebook) for target in targets) and not 3 <= info["duration"] <= 90:
+        media = load_media(url, Path(temp))
+        duration = media["info"]["duration"] if "info" in media else None
+        if duration and "facebook" in names and not 3 <= duration <= 90:
             raise PostError("Facebook Reels 3-90 soniya bo'lishi kerak.")
-        video = tg.prepare_video(folder / "source", info, folder)
-        info = tg.probe(video)
-        print(f"Video tayyor: {info['width']}x{info['height']}, {info['duration']:.0f} soniya, "
-              f"{video.stat().st_size / MB:.1f} MB")
         if mode == "check":
             print("Tekshiruv o'tdi. Hech qayerga hech narsa joylanmadi.")
             return
 
         for target in targets:
-            target.prepare(video, info)
+            target.prepare(media)
             print(f"{target.name}: tayyor")
+        if mode == "sinov":
+            print("Sinov o'tdi: tarmoqlar faylni qabul qildi. Hech narsa chiqarilmadi.")
+            return
         failed = []
         for target in targets:
             try:

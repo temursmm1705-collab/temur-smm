@@ -1,4 +1,5 @@
 """Soxta Meta va Telegram serveri: haqiqiy sahifalarga hech narsa ketmaydi."""
+import io
 import json
 import subprocess
 import sys
@@ -10,6 +11,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
+from PIL import Image
+
 import post_all
 import telegram_post as tp
 
@@ -37,6 +40,11 @@ class Fake(BaseHTTPRequestHandler):
             "getChat": {"ok": True, "result": {"title": "T"}},
             "getChatMember": {"ok": True, "result": {"status": "creator"}},
             "sendVideo": {"ok": True, "result": {"message_id": 7, "chat": {"username": "t"}}},
+            "sendPhoto": {"ok": True, "result": {"message_id": 9, "chat": {"username": "t"}}},
+            "sendMediaGroup": {"ok": True, "result": [{"message_id": 8, "chat": {"username": "t"}}]},
+            "photos": {"id": "PHOTO"},
+            "PHOTO": {"images": [{"width": 100, "source": "small"}, {"width": 1080, "source": "big"}]},
+            "feed": {"id": "PAGE_1"},
             "accounts": {"data": [page]},
             "permissions": {"data": [{"permission": p, "status": "granted"} for p in STATE["granted"]]},
             "IG": {"username": "intermed"},
@@ -52,6 +60,10 @@ class Fake(BaseHTTPRequestHandler):
         if method == STATE.get("fail"):
             code, reply = 400, {"error": {"message": "yo'q"}}
         data = STATE["video"] if method == "v.mp4" else json.dumps(reply).encode()
+        if method.endswith(".png"):
+            data, kind = STATE["photo"], "image/png"
+        if method == "folder":
+            data, kind = STATE["folder"].encode(), "text/html"
         self.send_response(code)
         self.send_header("Content-Type", "video/mp4" if method == "v.mp4" else kind)
         self.send_header("Content-Length", str(len(data)))
@@ -72,23 +84,26 @@ class PostAllTest(unittest.TestCase):
             subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=108x192:r=30:d=4",
                             "-pix_fmt", "yuv420p", str(path)], check=True)
             cls.video = path.read_bytes()
+        picture = io.BytesIO()
+        Image.new("RGBA", (2160, 2700), (255, 0, 0, 0)).save(picture, "PNG")
+        cls.photo = picture.getvalue()
 
     def setUp(self):
         CALLS.clear()
         STATE.clear()
-        STATE.update(granted=ALL, ig="FINISHED", video=self.video)
+        STATE.update(granted=ALL, ig="FINISHED", video=self.video, photo=self.photo)
         for module, name, value in ((tp, "API", self.base), (post_all, "GRAPH", self.base)):
             self.addCleanup(setattr, module, name, getattr(module, name))
             setattr(module, name, value)
 
-    def go(self, mode="publish", platforms="telegram,instagram,facebook"):
+    def go(self, mode="publish", platforms="telegram,instagram,facebook", media="/v.mp4"):
         post_all.run({"MODE": mode, "PLATFORMS": platforms, "CAPTION": "Bir\\nikki",
-                      "MEDIA_URL": self.base + "/v.mp4", "TELEGRAM_BOT_TOKEN": "T", "TELEGRAM_CHAT": "@t",
+                      "MEDIA_URL": " ".join(self.base + part for part in media.split()), "TELEGRAM_BOT_TOKEN": "T", "TELEGRAM_CHAT": "@t",
                       "META_TOKEN": "USERTOKEN", "META_IG_ID": "IG"})
 
     def published(self):
         return [path.rsplit("/", 1)[1] for _, path, form, _ in CALLS
-                if path.endswith(("sendVideo", "media_publish")) or form.get("upload_phase") == "finish"]
+                if path.endswith(("sendVideo", "sendMediaGroup", "sendPhoto", "media_publish", "feed")) or form.get("upload_phase") == "finish"]
 
     def test_check_only_reads(self):
         self.go("check")
@@ -124,6 +139,49 @@ class PostAllTest(unittest.TestCase):
     def test_single_platform(self):
         self.go(platforms="facebook")
         self.assertEqual(self.published(), ["video_reels"])
+
+    def test_carousel_everywhere(self):
+        self.go(media="/1.png /2.png /3.png")
+        self.assertEqual(self.published(), ["sendMediaGroup", "media_publish", "feed"])
+        boxes = [form for _, path, form, _ in CALLS if path == "/IG/media"]
+        self.assertEqual([box.get("image_url") for box in boxes], ["big"] * 3 + [None])
+        self.assertEqual(boxes[-1]["children"], "BOX,BOX,BOX")
+        self.assertEqual(boxes[-1]["caption"], "Bir\nikki")
+        feed = next(form for _, path, form, _ in CALLS if path == "/PAGE/feed")
+        self.assertEqual(len(json.loads(feed["attached_media"])), 3)
+
+    def test_single_photo(self):
+        self.go(media="/1.png")
+        self.assertEqual(self.published(), ["sendPhoto", "media_publish", "feed"])
+
+    def test_rehearsal_publishes_nothing(self):
+        for media in ("/1.png /2.png", "/v.mp4"):
+            self.go("sinov", media=media)
+        self.assertEqual(self.published(), [])
+        self.assertTrue(any(path == "/IG/media" for _, path, _, _ in CALLS))
+
+    def test_carousel_limits(self):
+        with self.assertRaisesRegex(tp.PostError, "11 ta"):
+            self.go(media=" ".join(["/1.png"] * 11))
+        with self.assertRaisesRegex(tp.PostError, "2-fayl rasm emas"):
+            self.go(media="/1.png /v.mp4")
+        self.assertEqual(self.published(), [])
+
+    def test_photo_is_flattened_and_resized(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source, target = Path(temp) / "a", Path(temp) / "b.jpg"
+            source.write_bytes(self.photo)
+            self.assertEqual(post_all.prepare_photo(source, target), (1440, 1800))
+            self.assertEqual(Image.open(target).getpixel((5, 5)), (255, 255, 255))
+
+    def test_folder_order(self):
+        STATE["folder"] = "".join(
+            f'<div class="flip-entry" id="entry-{key}"><div class="flip-entry-title">{name}</div></div>'
+            for key, name in (("C", "10.jpg"), ("A", "1.jpg"), ("B", "2.jpg")))
+        self.addCleanup(setattr, post_all, "DRIVE_FOLDER", post_all.DRIVE_FOLDER)
+        post_all.DRIVE_FOLDER = self.base + "/folder"
+        links = post_all.media_links("https://drive.google.com/drive/folders/XYZ?usp=sharing")
+        self.assertEqual([link.split("/")[5] for link in links], ["A", "B", "C"])
 
 
 if __name__ == "__main__":
