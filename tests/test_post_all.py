@@ -45,6 +45,9 @@ class Fake(BaseHTTPRequestHandler):
             "photos": {"id": "PHOTO"},
             "PHOTO": {"images": [{"width": 100, "source": "small"}, {"width": 1080, "source": "big"}]},
             "feed": {"id": "PAGE_1"},
+            "token": {"access_token": "YT"} if STATE.get("google", True) else {"error": "invalid_grant"},
+            "channels": {"items": [{"snippet": {"title": "Klinika"}}]},
+            "up-yt": {"id": "YTID"},
             "accounts": {"data": [page]},
             "permissions": {"data": [{"permission": p, "status": "granted"} for p in STATE["granted"]]},
             "IG": {"username": "intermed"},
@@ -57,6 +60,10 @@ class Fake(BaseHTTPRequestHandler):
             "video_reels": {"video_id": "VID", "upload_url": base + "/up-fb", "success": True},
             "VID": {"status": {"publishing_phase": {"status": "complete"}}},
         }.get(method)
+        if method == "videos":
+            state = json.loads(body)["status"]["privacyStatus"] if self.command == "PUT" else "private"
+            reply = {"status": {"privacyStatus": state},
+                     "items": [{"status": {"uploadStatus": STATE.get("yt", "processed")}}]}
         if method == STATE.get("fail"):
             code, reply = 400, {"error": {"message": "yo'q"}}
         data = STATE["video"] if method == "v.mp4" else json.dumps(reply).encode()
@@ -66,11 +73,12 @@ class Fake(BaseHTTPRequestHandler):
             data, kind = STATE["folder"].encode(), "text/html"
         self.send_response(code)
         self.send_header("Content-Type", "video/mp4" if method == "v.mp4" else kind)
+        self.send_header("Location", base + "/up-yt")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
-    do_GET = do_POST = handle_any
+    do_GET = do_POST = do_PUT = do_DELETE = handle_any
 
 
 class PostAllTest(unittest.TestCase):
@@ -92,13 +100,16 @@ class PostAllTest(unittest.TestCase):
         CALLS.clear()
         STATE.clear()
         STATE.update(granted=ALL, ig="FINISHED", video=self.video, photo=self.photo)
-        for module, name, value in ((tp, "API", self.base), (post_all, "GRAPH", self.base)):
+        for module, name, value in ((tp, "API", self.base), (post_all, "GRAPH", self.base),
+                                    (post_all, "YOUTUBE", self.base),
+                                    (post_all, "GOOGLE_TOKEN", self.base + "/token")):
             self.addCleanup(setattr, module, name, getattr(module, name))
             setattr(module, name, value)
 
     def go(self, mode="publish", platforms="telegram,instagram,facebook", media="/v.mp4"):
         post_all.run({"MODE": mode, "PLATFORMS": platforms, "CAPTION": "Bir\\nikki",
                       "MEDIA_URL": " ".join(self.base + part for part in media.split()), "TELEGRAM_BOT_TOKEN": "T", "TELEGRAM_CHAT": "@t",
+                      "YT_CLIENT_ID": "I", "YT_CLIENT_SECRET": "S", "YT_REFRESH_TOKEN": "R",
                       "META_TOKEN": "USERTOKEN", "META_IG_ID": "IG"})
 
     def published(self):
@@ -173,6 +184,31 @@ class PostAllTest(unittest.TestCase):
             source.write_bytes(self.photo)
             self.assertEqual(post_all.prepare_photo(source, target), (1440, 1800))
             self.assertEqual(Image.open(target).getpixel((5, 5)), (255, 255, 255))
+
+    def youtube_calls(self):
+        return [verb for verb, path, _, _ in CALLS if path.endswith("/videos") and verb != "GET"]
+
+    def test_youtube_uploads_private_then_opens(self):
+        self.go(platforms="telegram,youtube")
+        self.assertEqual(self.youtube_calls(), ["POST", "PUT"])
+        self.assertIn("/up-yt", [path for _, path, _, _ in CALLS])
+
+    def test_youtube_rehearsal_and_failure_remove_private_copy(self):
+        self.go("sinov", platforms="youtube")
+        self.assertEqual(self.youtube_calls(), ["POST", "DELETE"])
+        CALLS.clear()
+        STATE["yt"] = "rejected"
+        with self.assertRaisesRegex(tp.PostError, "qabul qilmadi"):
+            self.go(platforms="youtube,telegram")
+        self.assertEqual(self.youtube_calls(), ["POST", "DELETE"])
+        self.assertEqual(self.published(), [])
+
+    def test_youtube_refuses_photo_and_bad_key(self):
+        with self.assertRaisesRegex(tp.PostError, "faqat video"):
+            self.go(platforms="youtube", media="/1.png")
+        STATE["google"] = False
+        with self.assertRaisesRegex(tp.PostError, "invalid_grant"):
+            self.go(platforms="youtube")
 
     def test_folder_order(self):
         STATE["folder"] = "".join(

@@ -15,7 +15,7 @@ on:
       platforms:
         description: "Qaysi tarmoqlarga"
         type: choice
-        options: ["telegram", "instagram", "facebook", "instagram,facebook", "telegram,instagram,facebook"]
+        options: ["telegram", "instagram", "facebook", "instagram,facebook", "telegram,instagram,facebook", "youtube", "telegram,instagram,facebook,youtube"]
         default: telegram
       media_url:
         description: "Drive havolasi. Karusel uchun: papka yoki bir nechta fayl havolasi"
@@ -23,6 +23,10 @@ on:
         required: false
       caption:
         description: "Post matni (yangi qator uchun \\n yozing)"
+        type: string
+        required: false
+      title:
+        description: "YouTube sarlavhasi (bo'sh qolsa, matnning birinchi qatori)"
         type: string
         required: false
 
@@ -58,6 +62,10 @@ jobs:
           TELEGRAM_CHAT: "@intermed_innovation_uz"
           META_TOKEN: ${{ secrets.META_TOKEN || secrets.META_TOKENI }}
           META_IG_ID: "17841415189650844"
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TITLE: ${{ inputs.title }}
           PLATFORMS: ${{ inputs.platforms || 'telegram' }}
           MODE: ${{ inputs.mode || 'check' }}
           MEDIA_URL: ${{ inputs.media_url }}

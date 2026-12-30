@@ -6,7 +6,9 @@ Tayyorgarlikda xato bo'lsa, hech qayerga hech narsa chiqmaydi.
 telegram_post.py o'zgaruvchilariga qo'shimcha:
   MODE        yana bitta rejim: "sinov" — fayllar tarmoqlarga yuklanadi, lekin chiqarilmaydi
   MEDIA_URL   karusel uchun bir nechta fayl havolasi yoki bitta Drive papka havolasi
-  PLATFORMS   vergul bilan: telegram,instagram,facebook
+  PLATFORMS   vergul bilan: telegram,instagram,facebook,youtube
+  TITLE       YouTube sarlavhasi (bo'sh bo'lsa, matnning birinchi qatori)
+  YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN  YouTube kaliti (GitHub Secrets)
   META_TOKEN  Meta tokeni (faqat GitHub Secrets'da saqlanadi)
   META_IG_ID  Instagram biznes akkaunt raqami
 """
@@ -29,6 +31,9 @@ GRAPH = os.environ.get("META_GRAPH_BASE", "https://graph.facebook.com/v26.0")
 POLL_SECONDS = 5
 POLL_LIMIT = 120  # 10 daqiqa
 IG_CAPTION_LIMIT = 2200
+GOOGLE_TOKEN = os.environ.get("GOOGLE_TOKEN_BASE", "https://oauth2.googleapis.com/token")
+YOUTUBE = os.environ.get("YOUTUBE_API_BASE", "https://www.googleapis.com")
+SHORTS_SECONDS = 180
 MAX_PHOTOS = 10
 PHOTO_WIDTH = 1440
 DRIVE_FOLDER = os.environ.get("DRIVE_FOLDER_BASE", "https://drive.google.com/embeddedfolderview")
@@ -127,7 +132,7 @@ def load_media(text, folder):
             info = tg.probe(video)
             print(f"Video tayyor: {info['width']}x{info['height']}, {info['duration']:.0f} soniya, "
                   f"{video.stat().st_size / MB:.1f} MB")
-            return {"video": video, "info": info}
+            return {"video": video, "info": info, "source": source}
         photo = folder / f"photo{number}.jpg"
         sizes.append(prepare_photo(source, photo))
         photos.append(photo)
@@ -309,7 +314,114 @@ class Facebook(MetaPlatform):
         return f"https://www.facebook.com/reel/{self.video_id}"
 
 
-PLATFORMS = {"telegram": Telegram, "instagram": Instagram, "facebook": Facebook}
+class YouTube:
+    name = "YouTube"
+
+    def __init__(self, env, caption):
+        keys = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
+        self.keys = [env.get(key, "").strip() for key in keys]
+        missing = [key for key, value in zip(keys, self.keys) if not value]
+        if missing:
+            raise PostError(f"GitHub Secrets'da yo'q: {', '.join(missing)}")
+        self.caption = caption
+        first_line = caption.split("\n")[0]
+        # YouTube sarlavha va tavsifda < va > belgilarini qabul qilmaydi.
+        self.title = re.sub("[<>]", "", env.get("TITLE", "").strip() or first_line)
+        self.video_id = None
+
+    def call(self, verb, path, unclear=False, **kwargs):
+        url = path if path.startswith("http") else f"{YOUTUBE}/{path}"
+        headers = {"Authorization": f"Bearer {self.token}", **kwargs.pop("headers", {})}
+        try:
+            response = requests.request(verb, url, headers=headers, timeout=(30, 900), **kwargs)
+            body = response.json() if response.content else {}
+        except (requests.RequestException, ValueError):
+            hint = " Qayta urinishdan oldin kanalni tekshiring." if unclear else ""
+            raise PostError("YouTube tushunarli javob bermadi." + hint) from None
+        if response.status_code >= 400:
+            message = body.get("error", {}).get("message", "sababi aytilmagan")
+            raise PostError(f"YouTube rad etdi: {message}")
+        return response, body
+
+    def check(self):
+        client, secret, refresh = self.keys
+        try:
+            body = requests.post(GOOGLE_TOKEN, timeout=(30, 60), data={
+                "client_id": client, "client_secret": secret,
+                "refresh_token": refresh, "grant_type": "refresh_token"}).json()
+        except (requests.RequestException, ValueError):
+            raise PostError("Google bilan bog'lanib bo'lmadi.") from None
+        if "access_token" not in body:
+            raise PostError(f"Google YouTube kalitini qabul qilmadi: {body.get('error')}. "
+                            "Kalitni qaytadan olish kerak bo'lishi mumkin.")
+        self.token = body["access_token"]
+        _, channels = self.call("GET", "youtube/v3/channels", params={"part": "snippet", "mine": "true"})
+        if not channels.get("items"):
+            raise PostError("Bu Google akkauntida YouTube kanal topilmadi.")
+        print(f"YouTube: {channels['items'][0]['snippet']['title']}, ruxsatlar joyida")
+
+    def check_media(self, media):
+        if "photos" in media:
+            raise PostError("YouTube faqat video qabul qiladi.")
+        if not self.title or len(self.title) > 100:
+            raise PostError("YouTube sarlavhasi 1-100 belgi bo'lishi kerak. TITLE maydonini to'ldiring.")
+        info = media["info"]
+        if info["width"] > info["height"] or info["duration"] > SHORTS_SECONDS:
+            print("::warning::Video Shorts emas, oddiy video bo'lib chiqadi.")
+
+    def prepare(self, media):
+        """Asl sifatdagi videoni yopiq holatda yuklaydi, publish() uni ochadi."""
+        source = media["source"]
+        resource = {
+            "snippet": {"title": self.title, "description": re.sub("[<>]", "", self.caption),
+                        "categoryId": "22"},
+            "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}
+        start, _ = self.call(
+            "POST", "upload/youtube/v3/videos", json=resource,
+            params={"uploadType": "resumable", "part": "snippet,status"},
+            headers={"X-Upload-Content-Type": "video/*",
+                     "X-Upload-Content-Length": str(source.stat().st_size)})
+        with open(source, "rb") as handle:
+            _, video = self.call("PUT", start.headers["Location"], data=handle,
+                                 headers={"Content-Type": "video/*"})
+        self.video_id = video["id"]
+
+        def ready():
+            _, found = self.call("GET", "youtube/v3/videos", params={"part": "status", "id": self.video_id})
+            status = found["items"][0]["status"] if found.get("items") else {}
+            if status.get("uploadStatus") in ("failed", "rejected"):
+                raise PostError("YouTube videoni qabul qilmadi: "
+                                f"{status.get('failureReason') or status.get('rejectionReason')}")
+            return status.get("uploadStatus") == "processed"
+        wait_until(ready, self.name)
+
+    def publish(self):
+        status = {"privacyStatus": "public", "selfDeclaredMadeForKids": False}
+        _, video = self.call("PUT", "youtube/v3/videos", unclear=True, params={"part": "status"},
+                             json={"id": self.video_id, "status": status})
+        link = f"https://www.youtube.com/watch?v={self.video_id}"
+        self.video_id = None
+        if video["status"]["privacyStatus"] != "public":
+            raise PostError(f"video yuklandi, lekin yopiq qoldi: {link}")
+        return link
+
+    def discard(self):
+        """Chiqarilmagan yopiq nusxani kanaldan o'chiradi."""
+        if self.video_id:
+            self.call("DELETE", "youtube/v3/videos", params={"id": self.video_id})
+            self.video_id = None
+
+
+PLATFORMS = {"telegram": Telegram, "instagram": Instagram, "facebook": Facebook, "youtube": YouTube}
+
+
+def discard(targets):
+    for target in targets:
+        if isinstance(target, YouTube):
+            try:
+                target.discard()
+            except PostError as error:
+                print(f"::warning::Yopiq nusxa YouTube'da qoldi: {error}")
 
 
 def run(env):
@@ -335,14 +447,22 @@ def run(env):
         duration = media["info"]["duration"] if "info" in media else None
         if duration and "facebook" in names and not 3 <= duration <= 90:
             raise PostError("Facebook Reels 3-90 soniya bo'lishi kerak.")
+        for target in targets:
+            if isinstance(target, YouTube):
+                target.check_media(media)
         if mode == "check":
             print("Tekshiruv o'tdi. Hech qayerga hech narsa joylanmadi.")
             return
 
-        for target in targets:
-            target.prepare(media)
-            print(f"{target.name}: tayyor")
+        try:
+            for target in targets:
+                target.prepare(media)
+                print(f"{target.name}: tayyor")
+        except PostError:
+            discard(targets)
+            raise
         if mode == "sinov":
+            discard(targets)
             print("Sinov o'tdi: tarmoqlar faylni qabul qildi. Hech narsa chiqarilmadi.")
             return
         failed = []
