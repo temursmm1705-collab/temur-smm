@@ -56,7 +56,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: "@intermed_innovation_uz"
-          META_TOKEN: ${{ secrets.META_TOKEN }}
+          META_TOKEN: ${{ secrets.META_TOKEN || secrets.META_TOKENI }}
           META_IG_ID: "17841415189650844"
           PLATFORMS: ${{ inputs.platforms || 'telegram' }}
           MODE: ${{ inputs.mode || 'check' }}
